@@ -701,6 +701,7 @@ def snapshot_definition() -> dict:
                 "volumes": full["volumes"],
                 "command": " ".join(attrs.get("Config", {}).get("Cmd", []) or [])
                 or None,
+                "restart_policy": full.get("restart_policy"),
                 "cpu": full.get("cpu"),
                 "mem": full.get("mem"),
                 "user": full.get("user"),
@@ -720,6 +721,13 @@ def snapshot_definition() -> dict:
 
 
 def apply_definition(definition: dict) -> dict:
+    """Create the networks + containers of a stack definition.
+
+    Pass through every option the container-create model supports so a
+    saved stack (which ``snapshot_definition`` captures in full) restores
+    identically instead of silently losing CPU/memory limits, networking
+    extras and the healthcheck.
+    """
     created = {"networks": [], "containers": [], "errors": []}
     for n in definition.get("networks", []):
         try:
@@ -738,6 +746,16 @@ def apply_definition(definition: dict) -> dict:
                     networks=ct.get("networks", []),
                     command=ct.get("command"),
                     restart_policy=ct.get("restart_policy"),
+                    cpu=ct.get("cpu"),
+                    mem=ct.get("mem"),
+                    user=ct.get("user"),
+                    working_dir=ct.get("working_dir"),
+                    extra_hosts=ct.get("extra_hosts"),
+                    dns=ct.get("dns"),
+                    cap_add=ct.get("cap_add"),
+                    cap_drop=ct.get("cap_drop"),
+                    healthcheck=ct.get("healthcheck"),
+                    auto_pull=ct.get("auto_pull", False),
                 )
             )
         except Exception as exc:
