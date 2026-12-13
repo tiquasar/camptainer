@@ -70,6 +70,11 @@ def import_compose(payload: ComposeImport):
         doc = _yaml.safe_load(text) or {}
     except _yaml.YAMLError as exc:
         raise HTTPException(status_code=400, detail=f"Invalid YAML: {exc}")
+    if not isinstance(doc, dict):
+        raise HTTPException(
+            status_code=400,
+            detail="Compose file must contain a YAML mapping (e.g. a 'services:' section)",
+        )
 
     n_nets = len(doc.get("networks") or {})
     n_svcs = len((doc.get("services") or {}))
