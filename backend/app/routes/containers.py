@@ -35,6 +35,13 @@ def create_container(payload: ContainerCreate):
         cpu=payload.cpu,
         mem=payload.mem,
         auto_pull=payload.auto_pull,
+        user=payload.user,
+        working_dir=payload.working_dir,
+        extra_hosts=payload.extra_hosts,
+        dns=payload.dns,
+        cap_add=payload.cap_add,
+        cap_drop=payload.cap_drop,
+        healthcheck=payload.healthcheck,
     )
     events.broadcast_change()
     return c
