@@ -91,19 +91,39 @@ def get_api_client():
 # ---------------------------------------------------------------------------
 
 def _parse_ports(ports: List[str]):
-    """['8080:80', '53:53/udp'] -> {'80/tcp': 8080, '53/udp': 53}"""
+    """Turn short port specs into the mapping Docker SDK expects.
+
+    ``['8080:80', '53:53/udp']`` -> ``{'80/tcp': 8080, '53/udp': 53}``.
+
+    Compose files also use two other common forms that a single ``partition``
+    cannot handle: a bare container port (``'3000'`` -> publish it on a random
+    host port) and an optional host IP (``'127.0.0.1:8080:80'``). Split on all
+    colons so those render as ``None`` and ``('127.0.0.1', 8080)`` respectively
+    instead of an empty container key and a ``'8080:80/tcp'`` key.
+    """
     out = {}
     for p in ports or []:
         if not p:
             continue
-        host, _, container = p.partition(":")
+        parts = str(p).split(":")
         proto = "tcp"
-        if "/" in container:
-            container, proto = container.split("/", 1)
-        try:
-            out[f"{container}/{proto}"] = int(host) if host else None
-        except ValueError:
-            out[f"{container}/{proto}"] = None
+        if "/" in parts[-1]:
+            parts[-1], proto = parts[-1].split("/", 1)
+        if len(parts) == 1:
+            container, host, host_ip = parts[0], None, None
+        else:
+            container, host = parts[-1], parts[-2]
+            host_ip = ":".join(parts[:-2]) or None
+        if not container:
+            continue
+        if host is not None:
+            try:
+                host = int(host)
+            except ValueError:
+                host = None
+        if host_ip and host is not None:
+            host = (host_ip, host)
+        out[f"{container}/{proto}"] = host
     return out
 
 
