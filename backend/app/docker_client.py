@@ -776,6 +776,23 @@ def teardown_definition(definition: dict):
             pass
 
 
+def _compose_service_networks(value) -> List[str]:
+    """Normalize a service's ``networks`` field to a flat list of names.
+
+    Compose accepts either a sequence (``[front, back]``) or a mapping
+    (``front: {aliases: [web]}``). ``create_container`` indexes the value as
+    a list, so the mapping form would otherwise raise ``KeyError: 0`` and
+    make a perfectly valid service fail to import.
+    """
+    if not value:
+        return []
+    if isinstance(value, dict):
+        return [name for name in value if name]
+    if isinstance(value, str):
+        return [value]
+    return [name for name in value if name]
+
+
 def import_compose(text: str, on_progress=None, auto_pull: bool = False) -> dict:
     """Create the networks + containers described by a docker-compose.yml."""
     import yaml
@@ -815,7 +832,7 @@ def import_compose(text: str, on_progress=None, auto_pull: bool = False) -> dict
                     ports=sdef.get("ports", []) or [],
                     environment=env or [],
                     volumes=sdef.get("volumes", []) or [],
-                    networks=sdef.get("networks", []) or [],
+                    networks=_compose_service_networks(sdef.get("networks")),
                     command=sdef.get("command"),
                     restart_policy=sdef.get("restart"),
                     cpu=cpu,
