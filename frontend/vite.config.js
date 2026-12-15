@@ -15,6 +15,8 @@ export default defineConfig({
       "/networks": BACKEND,
       "/stacks": BACKEND,
       "/compose": BACKEND,
+      "/images": BACKEND,
+      "/volumes": BACKEND,
       "/health": BACKEND,
       "/events": { target: WS_BACKEND, ws: true },
     },
