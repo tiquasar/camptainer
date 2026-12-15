@@ -119,10 +119,38 @@ def save_stack(name: str, definition: dict) -> int:
         return cur.lastrowid
 
 
+def _parse_stack_definition(raw) -> dict:
+    """Decode a stored stack definition.
+
+    Definitions are written with ``json.dumps`` but were returned as the raw
+    TEXT value, so callers such as apply/teardown (which expect a dict)
+    failed on a string. Fall back to ``{}`` for a corrupt/non-dict row so
+    one bad row cannot break listing every stack.
+    """
+    if isinstance(raw, dict):
+        return raw
+    if not raw:
+        return {}
+    try:
+        parsed = json.loads(raw)
+    except (TypeError, ValueError):
+        log.warning("Stored stack definition is not valid JSON; treating as empty")
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
+
+
 def list_stacks() -> list:
     with _conn() as c:
         rows = c.execute("SELECT id, name, definition, created_at FROM stacks").fetchall()
-    return [dict(r) for r in rows]
+    return [
+        {
+            "id": r["id"],
+            "name": r["name"],
+            "definition": _parse_stack_definition(r["definition"]),
+            "created_at": r["created_at"],
+        }
+        for r in rows
+    ]
 
 
 def get_stack(stack_id: int) -> Optional[dict]:
@@ -131,7 +159,14 @@ def get_stack(stack_id: int) -> Optional[dict]:
             "SELECT id, name, definition, created_at FROM stacks WHERE id = ?",
             (stack_id,),
         ).fetchone()
-    return dict(r) if r else None
+    if not r:
+        return None
+    return {
+        "id": r["id"],
+        "name": r["name"],
+        "definition": _parse_stack_definition(r["definition"]),
+        "created_at": r["created_at"],
+    }
 
 
 def delete_stack(stack_id: int) -> int:
