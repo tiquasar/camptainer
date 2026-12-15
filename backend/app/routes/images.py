@@ -1,19 +1,9 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 
 from .. import docker_client, events
+from . import wrap_docker_call
 
 router = APIRouter(prefix="/images", tags=["images"])
-
-
-def _wrap(fn, *args, **kwargs):
-    try:
-        return fn(*args, **kwargs)
-    except docker_client.NotFound as exc:
-        raise HTTPException(status_code=404, detail=str(exc) or "not found")
-    except docker_client.APIError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
-    except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc))
 
 
 @router.get("")
@@ -26,15 +16,12 @@ def list_images():
 
 @router.delete("/{image_id}")
 def remove_image(image_id: str, force: bool = False):
-    _wrap(docker_client.remove_image, image_id, force=force)
+    wrap_docker_call(docker_client.remove_image, image_id, force=force)
     events.broadcast_change()
     return {"ok": True}
 
 
 @router.post("/prune")
 def prune_images():
-    try:
-        result = docker_client.prune_images()
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+    result = wrap_docker_call(docker_client.prune_images)
     return result or {"SpaceReclaimed": 0, "ImagesDeleted": []}

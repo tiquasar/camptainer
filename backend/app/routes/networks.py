@@ -1,25 +1,15 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 
 from .. import docker_client, events
 from ..models import NetworkCreate
+from . import wrap_docker_call
 
 router = APIRouter(prefix="/networks", tags=["networks"])
 
 
-def _wrap(fn, *args, **kwargs):
-    try:
-        return fn(*args, **kwargs)
-    except docker_client.NotFound as exc:
-        raise HTTPException(status_code=404, detail=str(exc) or "not found")
-    except docker_client.APIError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
-    except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc))
-
-
 @router.post("")
 def create_network(payload: NetworkCreate):
-    n = _wrap(docker_client.create_network, payload.name, payload.driver)
+    n = wrap_docker_call(docker_client.create_network, payload.name, payload.driver)
     events.broadcast_change()
     return n
 
@@ -34,6 +24,6 @@ def get_networks():
 
 @router.delete("/{name}")
 def delete_network(name: str):
-    _wrap(docker_client.remove_network, name)
+    wrap_docker_call(docker_client.remove_network, name)
     events.broadcast_change()
     return {"ok": True}
