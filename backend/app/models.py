@@ -55,15 +55,23 @@ class ContainerCreate(BaseModel):
     @classmethod
     def _ports_format(cls, v: List[str]) -> List[str]:
         for p in v:
-            if not p or ":" not in p:
-                raise ValueError(
-                    f"Invalid port mapping: {p!r} (expected 'host:container[/proto]')"
-                )
-            host, _, container = p.partition(":")
+            if not p:
+                raise ValueError("Invalid port mapping: empty string")
+            # Accept the same shorthand forms the backend parser handles:
+            # '3000', '8080:80', '53:53/udp', and '127.0.0.1:8080:80'.
+            parts = p.split(":")
+            container = parts[-1]
             if "/" in container:
                 container = container.split("/", 1)[0]
-            if not host.isdigit() or not container.isdigit():
-                raise ValueError(f"Invalid port mapping: {p!r} (ports must be numeric)")
+            if not container.isdigit():
+                raise ValueError(
+                    f"Invalid port mapping: {p!r} (container port must be numeric)"
+                )
+            # An omitted host port (':80') publishes on a random host port.
+            if len(parts) > 1 and parts[-2] and not parts[-2].isdigit():
+                raise ValueError(
+                    f"Invalid port mapping: {p!r} (host port must be numeric)"
+                )
         return v
 
     @field_validator("environment")
