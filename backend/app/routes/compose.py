@@ -138,9 +138,18 @@ def teardown_import(import_id: int):
             docker_client.remove_network(name)
         except Exception as exc:
             errors.append(f"network {name}: {exc}")
-    db.mark_compose_import_torn_down(import_id)
+    # Only mark the record as torn down when every resource was actually
+    # removed. Otherwise the import disappears from the list and any
+    # survivors are orphaned with no way to retry teardown.
+    if not errors:
+        db.mark_compose_import_torn_down(import_id)
     events.broadcast_change()
-    return {"ok": True, "import_id": import_id, "errors": errors}
+    return {
+        "ok": True,
+        "import_id": import_id,
+        "errors": errors,
+        "torn_down": not errors,
+    }
 
 
 @router.delete("/imports/{import_id}")
