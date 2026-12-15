@@ -719,7 +719,9 @@ def snapshot_definition() -> dict:
                 "environment": full["environment"],
                 "networks": full["networks"],
                 "volumes": full["volumes"],
-                "command": " ".join(attrs.get("Config", {}).get("Cmd", []) or [])
+                # Shell-quote each argument so the Docker SDK's shlex.split
+                # on re-apply restores boundaries (e.g. an arg with spaces).
+                "command": shlex.join(attrs.get("Config", {}).get("Cmd", []) or [])
                 or None,
                 "restart_policy": full.get("restart_policy"),
                 "cpu": full.get("cpu"),
