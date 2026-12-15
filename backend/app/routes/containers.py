@@ -96,10 +96,10 @@ def container_logs(
 ):
     """One-shot tail by default; ``?follow=true`` switches to SSE streaming."""
     if not follow:
-        try:
-            text = docker_client.get_logs(container_id, tail=tail)
-        except Exception as exc:
-            raise HTTPException(status_code=404, detail=str(exc))
+        # Reuse the shared translation so a missing container is a 404 but a
+        # down Docker daemon is a 503, instead of reporting every failure as
+        # a 404.
+        text = _wrap(docker_client.get_logs, container_id, tail=tail)
         return PlainTextResponse(text, media_type="text/plain")
 
     def gen():
@@ -157,10 +157,9 @@ def exec_create(container_id: str, payload: ExecRequest):
     Returns the ``exec_id`` and a WebSocket URL. The actual stream lives
     on the ``/containers/{id}/exec/{exec_id}/attach`` endpoint.
     """
-    try:
-        info = docker_client.exec_create(container_id, payload.command, payload.interactive)
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+    info = _wrap(
+        docker_client.exec_create, container_id, payload.command, payload.interactive
+    )
     return {
         "exec_id": info["exec_id"],
         "ws": f"/containers/{container_id}/exec/{info['exec_id']}/attach",
