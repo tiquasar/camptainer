@@ -48,27 +48,40 @@ def get_manager() -> ConnectionManager:
 
 
 async def snapshot_loop(interval: float = 3.0):
-    """Periodically push the latest Docker state to all connected clients."""
+    """Periodically push the latest Docker state to all connected clients.
+
+    Skip the snapshot entirely when nobody is listening: polling the daemon
+    every few seconds with an empty subscriber set is pure overhead. New
+    clients still get an immediate snapshot from the WebSocket handler.
+    """
     mgr = get_manager()
     while True:
-        try:
-            data = docker_client.snapshot()
-            await mgr.broadcast(json.dumps({"type": "snapshot", "data": data}))
-        except Exception:
-            # Docker may be down; keep the loop alive regardless.
-            pass
+        if mgr.active:
+            try:
+                data = docker_client.snapshot()
+                await mgr.broadcast(json.dumps({"type": "snapshot", "data": data}))
+            except Exception:
+                # Docker may be down; keep the loop alive regardless.
+                pass
         await asyncio.sleep(interval)
 
 
 def broadcast_change():
-    """Best-effort immediate push after a mutation (call from sync routes)."""
+    """Best-effort immediate push after a mutation (call from sync routes).
+
+    With no subscribers there is nothing to push, so avoid the synchronous
+    Docker snapshot that would otherwise run on every mutation request.
+    """
     loop = _loop
     if loop is None or loop.is_closed():
+        return
+    mgr = get_manager()
+    if not mgr.active:
         return
     try:
         data = docker_client.snapshot()
         msg = json.dumps({"type": "snapshot", "data": data})
-        asyncio.run_coroutine_threadsafe(get_manager().broadcast(msg), loop)
+        asyncio.run_coroutine_threadsafe(mgr.broadcast(msg), loop)
     except Exception:
         pass
 
