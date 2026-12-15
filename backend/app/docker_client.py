@@ -907,17 +907,23 @@ def list_images() -> List[dict]:
                 "tags": tags,
                 "size": img.attrs.get("Size", 0) or 0,
                 "created": img.attrs.get("Created", 0) or 0,
-                "in_use": _image_in_use(cli, tags),
+                "in_use": _image_in_use(cli, tags, img.id),
             }
         )
     return out
 
 
-def _image_in_use(cli, tags: List[str]) -> bool:
-    """True if any camptainer-managed container references this image."""
-    if not tags:
-        return False
+def _image_in_use(cli, tags: List[str], image_id: str = "") -> bool:
+    """True if any camptainer-managed container references this image.
+
+    Untagged (dangling) images have no tags to compare, so fall back to
+    matching the image id against the containers' image ids. Comparing ids
+    also handles containers launched from a digest or a raw image id.
+    """
     tag_set = set(tags)
+    short_id = (image_id or "").split(":")[-1][:12]
+    if not tag_set and not short_id:
+        return False
     try:
         containers = cli.containers.list(
             all=True, filters={"label": config.LABEL_FILTER}
@@ -925,12 +931,15 @@ def _image_in_use(cli, tags: List[str]) -> bool:
     except Exception:
         return False
     for c in containers:
-        c_tags = set(c.image.tags or [])
-        if c_tags & tag_set:
+        try:
+            image = c.image
+        except Exception:
+            continue  # image was removed out from under the container
+        if image is None:
+            continue
+        if tag_set & set(image.tags or []):
             return True
-        # Match by short id (12 chars) for digests.
-        short = (c.image.id or "").split(":")[-1][:12]
-        if short and any(t.split(":")[0] == short for t in tags):
+        if short_id and (image.id or "").split(":")[-1][:12] == short_id:
             return True
     return False
 
