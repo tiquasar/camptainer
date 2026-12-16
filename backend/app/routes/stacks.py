@@ -73,5 +73,6 @@ def get_stack_route(stack_id: int):
 
 @router.delete("/{stack_id}")
 def delete_stack_route(stack_id: int):
-    delete_stack(stack_id)
+    if not delete_stack(stack_id):
+        raise HTTPException(status_code=404, detail="stack not found")
     return {"ok": True}
