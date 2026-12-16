@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
@@ -8,11 +9,24 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import db, events
 from .docker_client import docker_status
+log = logging.getLogger("camptainer.main")\n\nasync def _daily_prune_loop():\n    \"\"\"Run once a day to prune dangling Docker images and volumes.\"\"\"
+    while True:
+        await asyncio.sleep(_DAILY_PRUNE_INTERVAL)
+        try:
+            # Prune images
+            result = docker_client.prune_images()
+            log.info(\"Daily image prune result: %s\", result)
+            # Prune volumes
+            result = docker_client.prune_volumes()
+            log.info(\"Daily volume prune result: %s\", result)
+        except Exception as exc:
+            log.exception(\"Failed during daily prune: %s\", exc)\n
 from .routes import compose, containers, images, networks, stacks, volumes
 
 _PING_INTERVAL = 30.0
 _SWEEP_INTERVAL = 3600.0
 _WS_KEEPALIVE_SECONDS = 25.0
+_DAILY_PRUNE_INTERVAL = 86400.0
 
 
 async def _ping_loop():
@@ -51,13 +65,15 @@ async def lifespan(app: FastAPI):
     snapshot_task = asyncio.create_task(events.snapshot_loop())
     ping_task = asyncio.create_task(_ping_loop())
     sweep_task = asyncio.create_task(_sweep_loop())
+prune_task = asyncio.create_task(_daily_prune_loop())
     try:
         yield
     finally:
         snapshot_task.cancel()
         ping_task.cancel()
         sweep_task.cancel()
-        for t in (snapshot_task, ping_task, sweep_task):
+prune_task.cancel()
+        for t in (snapshot_task, ping_task, sweep_task, prune_task):
             try:
                 await t
             except (asyncio.CancelledError, Exception):
