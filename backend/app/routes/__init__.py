@@ -11,6 +11,7 @@ def wrap_docker_call(fn, *args, **kwargs):
     network, image and volume routes instead of relying on several copies
     that could drift apart over time.
     """
+    log.debug("wrap_docker_call invoked")
     try:
         return fn(*args, **kwargs)
     except docker_client.NotFound as exc:
