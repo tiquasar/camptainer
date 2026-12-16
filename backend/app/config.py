@@ -16,3 +16,8 @@ APP_LABEL_VALUE = "camptainer"
 LABEL_FILTER = f"{APP_LABEL_KEY}={APP_LABEL_VALUE}"
 LABELS = {APP_LABEL_KEY: APP_LABEL_VALUE}
 
+def get_daily_job_schedule() -> str:
+    """Return the cron expression for the daily enhancement job.
+    Defaults to 02:00 UTC if not set."""
+    return os.getenv("DAILY_ENHANCEMENT_CRON", "0 2 * * *")
+
