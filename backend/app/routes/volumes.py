@@ -24,4 +24,5 @@ def remove_volume(name: str, force: bool = False):
 @router.post("/prune")
 def prune_volumes():
     result = wrap_docker_call(docker_client.prune_volumes)
+    events.broadcast_change()
     return result or {"SpaceReclaimed": 0, "VolumesDeleted": []}
