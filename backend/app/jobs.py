@@ -80,6 +80,16 @@ def update_job(
     """
     with _LOCK:
         job = _JOBS.get(job_id)
+        if job is None:
+            # A worker can report progress for a job that is no longer in
+            # memory (evicted once the cap is reached, or created before a
+            # restart). Rehydrate it from SQLite so the update is persisted
+            # instead of being silently dropped.
+            rec = db.get_job(job_id)
+            if rec is not None:
+                _JOBS[job_id] = rec
+                _evict_if_needed()
+                job = rec
         if job:
             if status is not None:
                 job["status"] = status

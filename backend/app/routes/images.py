@@ -24,4 +24,5 @@ def remove_image(image_id: str, force: bool = False):
 @router.post("/prune")
 def prune_images():
     result = wrap_docker_call(docker_client.prune_images)
+    events.broadcast_change()
     return result or {"SpaceReclaimed": 0, "ImagesDeleted": []}
