@@ -25,8 +25,11 @@ _client_lock = threading.Lock()
 def get_client():
     """Return a cached Docker client, raising a clear error if Docker is down."""
     global _client
-    if _client is not None:
-        return _client
+    # Keep a local reference: a healthcheck running concurrently may reset the
+    # global to None right after we read it, which would hand callers None.
+    client = _client
+    if client is not None:
+        return client
     with _client_lock:
         if _client is None:
             try:
@@ -41,7 +44,9 @@ def get_client():
             # daemon. Assigning before the ping would cache a broken client
             # that every later request reuses without ever re-checking it.
             _client = client
-    return _client
+        # Return while still holding the lock so a concurrent reset cannot
+        # make this read None between the check above and the return.
+        return _client
 
 
 def reset_client() -> None:
@@ -53,7 +58,6 @@ def reset_client() -> None:
 
 def healthcheck() -> bool:
     """Reset the cached client if Docker isn't responding anymore."""
-    global _client
     if _client is None:
         return False
     try:
@@ -61,7 +65,10 @@ def healthcheck() -> bool:
         return True
     except Exception:
         log.warning("Docker ping failed; resetting client")
-        _client = None
+        # Go through reset_client() so the reset uses the same lock as
+        # get_client(); assigning the global here can race with a request
+        # that is in the middle of creating or fetching the cached client.
+        reset_client()
         return False
 
 
