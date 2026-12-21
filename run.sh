@@ -4,7 +4,9 @@ set -e
 
 echo ">> Installing backend deps"
 cd "$(dirname "$0")/backend"
-python -m venv .venv 2>/dev/null || true
+# Many Linux systems only provide `python3`; allow an explicit $PYTHON override.
+PYTHON_BIN="${PYTHON:-$(command -v python3 || command -v python)}"
+"$PYTHON_BIN" -m venv .venv 2>/dev/null || true
 . .venv/Scripts/activate 2>/dev/null || . .venv/bin/activate
 pip install -q -r requirements.txt
 
