@@ -30,14 +30,18 @@ class ConnectionManager:
         self.active.discard(ws)
 
     async def broadcast(self, message: str):
-        stale = []
-        for ws in list(self.active):
-            try:
-                await ws.send_text(message)
-            except Exception:
-                stale.append(ws)
-        for ws in stale:
-            self.active.discard(ws)
+        clients = list(self.active)
+        if not clients:
+            return
+        # Send to every client concurrently: one slow/dead socket must not
+        # hold up the snapshot for everyone else.
+        results = await asyncio.gather(
+            *(ws.send_text(message) for ws in clients),
+            return_exceptions=True,
+        )
+        for ws, result in zip(clients, results):
+            if isinstance(result, BaseException):
+                self.active.discard(ws)
 
 
 def get_manager() -> ConnectionManager:
