@@ -35,7 +35,10 @@ async function req(method, path, body, { timeoutMs = DEFAULT_TIMEOUT_MS, raw = f
     let detail = "";
     try {
       const data = await res.json();
-      detail = data.detail || data.message || "";
+      const raw = data.detail || data.message || "";
+      // FastAPI validation errors put a list of objects in `detail`;
+      // stringify it so toasts show the real message instead of [object Object].
+      detail = typeof raw === "string" ? raw : JSON.stringify(raw);
     } catch {
       /* not JSON */
     }
