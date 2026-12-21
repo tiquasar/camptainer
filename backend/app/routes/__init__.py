@@ -1,7 +1,11 @@
 """Shared helpers for the API route modules."""
+import logging
+
 from fastapi import HTTPException
 
 from .. import docker_client
+
+log = logging.getLogger("camptainer.routes")
 
 
 def wrap_docker_call(fn, *args, **kwargs):
