@@ -91,7 +91,7 @@ def delete_container(container_id: str):
 @router.get("/{container_id}/logs")
 def container_logs(
     container_id: str,
-    tail: int = 200,
+    tail: int = Query(200, ge=0, le=10000),
     follow: bool = Query(False, description="Stream new lines as they arrive"),
 ):
     """One-shot tail by default; ``?follow=true`` switches to SSE streaming."""
