@@ -10,10 +10,10 @@ router = APIRouter(prefix="/containers", tags=["containers"])
 def _wrap(fn, *args, **kwargs):
     try:
         return fn(*args, **kwargs)
-    except docker_client.NotFound as exc:
-        raise HTTPException(status_code=404, detail=str(exc) or "not found")
     except docker_client.ImageNotFound as exc:
         raise HTTPException(status_code=404, detail=f"image not found: {exc}")
+    except docker_client.NotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc) or "not found")
     except docker_client.APIError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except RuntimeError as exc:
