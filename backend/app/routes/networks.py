@@ -17,8 +17,6 @@ def create_network(payload: NetworkCreate):
 
 @router.get("")
 def get_networks():
-    # The networks of the host.
-    # Networks are listed here.
     try:
         return docker_client.list_networks()
     except RuntimeError as exc:
