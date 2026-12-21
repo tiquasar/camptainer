@@ -168,6 +168,10 @@ async def events_ws(ws: WebSocket):
             except (asyncio.CancelledError, Exception):
                 pass
     except WebSocketDisconnect:
-        mgr.disconnect(ws)
+        pass
     except Exception:
+        pass
+    finally:
+        # Cancellation (and other BaseExceptions) skip the handlers above;
+        # always unregister the socket so snapshots stop targeting a dead client.
         mgr.disconnect(ws)
