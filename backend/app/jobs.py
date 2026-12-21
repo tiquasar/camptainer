@@ -135,9 +135,18 @@ def get_job(job_id: str) -> Optional[Dict[str, Any]]:
 
 
 def list_recent_jobs(limit: int = 20) -> list:
-    """In-flight + recently-updated jobs (UI badge)."""
+    """In-flight + recently-updated jobs (UI badge).
+
+    Memory only holds jobs created (or rehydrated) in this process, so using
+    it alone hides jobs persisted before a restart as soon as one new job is
+    created. Merge both sources and prefer the in-memory copy when a job is
+    in both, since that is the one with the latest updates.
+    """
     with _LOCK:
-        if _JOBS:
-            items = sorted(_JOBS.values(), key=lambda j: j["updated_at"], reverse=True)
-            return [dict(j) for j in items[:limit]]
-    return db.list_recent_jobs(limit)
+        memory = [dict(j) for j in _JOBS.values()]
+    # The union's newest ``limit`` entries can only come from the top
+    # ``limit`` of each source, so a bounded DB read is enough here.
+    by_id = {j["id"]: j for j in db.list_recent_jobs(limit)}
+    by_id.update((j["id"], j) for j in memory)
+    items = sorted(by_id.values(), key=lambda j: j["updated_at"], reverse=True)
+    return items[:limit]
