@@ -32,9 +32,9 @@ def delete_network(name: str):
 
 @router.get("/health")
 def health():
-    status = docker_status()
+    status = docker_client.docker_status()
     return {
         "status": "ok",
-        "docker_ok": status["ok"],
+        "docker_ok": status.get("ok", False),
         "timestamp": datetime.utcnow().isoformat() + "Z"
     }
