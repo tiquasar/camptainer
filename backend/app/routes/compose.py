@@ -16,7 +16,7 @@ def get_compose():
     """Export the current Camptainer objects as a docker-compose.yml file."""
     try:
         yaml_text = docker_client.build_compose()
-    except RuntimeError as exc:
+    except (RuntimeError, docker_client.DockerException) as exc:
         return PlainTextResponse(
             f"# Docker daemon unavailable: {exc}\n", status_code=200
         )
