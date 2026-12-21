@@ -58,8 +58,10 @@ async def snapshot_loop(interval: float = 3.0):
     every few seconds with an empty subscriber set is pure overhead. New
     clients still get an immediate snapshot from the WebSocket handler.
     """
-    mgr = get_manager()
     while True:
+        # Re-read the manager each tick: set_loop() replaces it when the
+        # event loop changes, and a captured one would hold dead sockets.
+        mgr = get_manager()
         if mgr.active:
             try:
                 data = docker_client.snapshot()
