@@ -13,13 +13,18 @@ _IMAGE_RE = r"^[a-zA-Z0-9_./:@\-]+(?::[a-zA-Z0-9_.\-]+)?$"
 
 
 def _name(v: str) -> str:
-    """Strip and return the value; Pydantic's pattern does the rest."""
-    return v.strip()
+    """Strip surrounding whitespace before Pydantic's pattern check."""
+    return v.strip() if isinstance(v, str) else v
 
 
 class NetworkCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=63, pattern=_NAME_RE)
     driver: str = Field("bridge", pattern=r"^(bridge|host|overlay|macvlan|ipvlan|none)$")
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _normalize_name(cls, v):
+        return _name(v)
 
 
 class ContainerCreate(BaseModel):
@@ -50,6 +55,11 @@ class ContainerCreate(BaseModel):
     # If True and the image is not local, the backend will pull it before
     # creating the container. Defaults to False to preserve old behaviour.
     auto_pull: bool = False
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _normalize_name(cls, v):
+        return _name(v)
 
     @field_validator("ports")
     @classmethod
@@ -112,6 +122,11 @@ class StackSave(BaseModel):
 
 class ConnectRequest(BaseModel):
     network: str = Field(..., min_length=1, max_length=63, pattern=_NAME_RE)
+
+    @field_validator("network", mode="before")
+    @classmethod
+    def _normalize_name(cls, v):
+        return _name(v)
 
 
 class StackCreate(BaseModel):
