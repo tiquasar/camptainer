@@ -10,7 +10,7 @@ router = APIRouter(prefix="/images", tags=["images"])
 def list_images():
     try:
         return docker_client.list_images()
-    except RuntimeError as exc:
+    except (RuntimeError, docker_client.DockerException) as exc:
         return {"images": [], "docker_available": False, "error": str(exc)}
 
 
