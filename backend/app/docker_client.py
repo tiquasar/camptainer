@@ -237,16 +237,20 @@ def _container_summary(c) -> dict:
                     ports.append(f"{hp}:{container_port_proto}")
         else:
             ports.append(container_port_proto)
-    env = attrs.get("Config", {}).get("Env") or []
+    # Docker can return a null Config for a container being torn down; guard
+    # it like the other inspection maps so one such container cannot break
+    # the whole list/snapshot.
+    cfg = attrs.get("Config") or {}
+    env = cfg.get("Env") or []
     return {
         "id": c.id[:12],
         "name": (c.name or "").lstrip("/"),
-        "image": (attrs.get("Config", {}).get("Image") or ""),
+        "image": (cfg.get("Image") or ""),
         "status": c.status,
         "networks": nets,
         "ports": ports,
         "environment": env,
-        "command": attrs.get("Config", {}).get("Cmd"),
+        "command": cfg.get("Cmd"),
         "created": attrs.get("Created", ""),
     }
 
@@ -717,6 +721,7 @@ def snapshot_definition() -> dict:
     containers = []
     for c in cli.containers.list(all=True, filters={"label": config.LABEL_FILTER}):
         attrs = c.attrs or {}
+        cfg = attrs.get("Config") or {}
         full = _container_full(c)
         containers.append(
             {
@@ -728,8 +733,7 @@ def snapshot_definition() -> dict:
                 "volumes": full["volumes"],
                 # Shell-quote each argument so the Docker SDK's shlex.split
                 # on re-apply restores boundaries (e.g. an arg with spaces).
-                "command": shlex.join(attrs.get("Config", {}).get("Cmd", []) or [])
-                or None,
+                "command": shlex.join(cfg.get("Cmd", []) or []) or None,
                 "restart_policy": full.get("restart_policy"),
                 "cpu": full.get("cpu"),
                 "mem": full.get("mem"),
