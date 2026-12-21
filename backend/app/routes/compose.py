@@ -75,6 +75,15 @@ def import_compose(payload: ComposeImport):
             status_code=400,
             detail="Compose file must contain a YAML mapping (e.g. a 'services:' section)",
         )
+    # The worker iterates these as mappings; catch list/string values here so
+    # a malformed compose file fails the request instead of the background job.
+    for section in ("networks", "services"):
+        value = doc.get(section)
+        if value is not None and not isinstance(value, dict):
+            raise HTTPException(
+                status_code=400,
+                detail=f"'{section}' must be a YAML mapping",
+            )
 
     n_nets = len(doc.get("networks") or {})
     n_svcs = len((doc.get("services") or {}))
