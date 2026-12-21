@@ -11,7 +11,10 @@ export default defineConfig({
     port: 9095,
     // Proxy API + websocket to the backend so we avoid CORS entirely.
     proxy: {
-      "/containers": BACKEND,
+      // /containers also serves the exec shell WebSocket
+      // (/containers/{id}/exec/{exec_id}/attach), so upgrades must be
+      // proxied here instead of being handled as plain HTTP.
+      "/containers": { target: BACKEND, ws: true },
       "/networks": BACKEND,
       "/stacks": BACKEND,
       "/compose": BACKEND,
