@@ -175,6 +175,26 @@ def delete_stack(stack_id: int) -> int:
         return cur.rowcount
 
 
+def _parse_name_list(raw, field: str) -> List[str]:
+    """Decode a stored list of names from a compose-import row.
+
+    These lists are written with ``json.dumps``, but a corrupt or non-list
+    row must not break listing every import (or make teardown iterate a
+    string). Fall back to ``[]`` so one bad row is contained, mirroring
+    ``_parse_stack_definition``.
+    """
+    if isinstance(raw, list):
+        return raw
+    if not raw:
+        return []
+    try:
+        parsed = json.loads(raw)
+    except (TypeError, ValueError):
+        log.warning("Stored compose import %s is not valid JSON; treating as empty", field)
+        return []
+    return parsed if isinstance(parsed, list) else []
+
+
 # ---- compose imports -------------------------------------------------------
 
 def save_compose_import(
@@ -203,8 +223,8 @@ def list_compose_imports(include_torn_down: bool = False) -> list:
         {
             "id": r["id"],
             "name": r["name"],
-            "networks": json.loads(r["network_names"]),
-            "containers": json.loads(r["container_names"]),
+            "networks": _parse_name_list(r["network_names"], "network names"),
+            "containers": _parse_name_list(r["container_names"], "container names"),
             "torn_down": bool(r["torn_down"]),
             "created_at": r["created_at"],
         }
@@ -224,8 +244,8 @@ def get_compose_import(import_id: int) -> Optional[dict]:
     return {
         "id": r["id"],
         "name": r["name"],
-        "networks": json.loads(r["network_names"]),
-        "containers": json.loads(r["container_names"]),
+        "networks": _parse_name_list(r["network_names"], "network names"),
+        "containers": _parse_name_list(r["container_names"], "container names"),
         "torn_down": bool(r["torn_down"]),
         "created_at": r["created_at"],
     }
