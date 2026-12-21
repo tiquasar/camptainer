@@ -16,7 +16,8 @@ BACKEND_PID=$!
 
 cd ../frontend
 echo ">> Installing frontend deps"
-npm install
+# Use the committed lockfile so launches don't drift to newer semver versions.
+npm ci
 echo ">> Starting frontend on :9095"
 npm run dev -- --host 0.0.0.0 --port 9095 --strictPort &
 FRONTEND_PID=$!
