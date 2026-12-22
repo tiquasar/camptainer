@@ -10,9 +10,12 @@ becomes invalid.
 """
 import asyncio
 import json
+import logging
 from typing import Set
 
 from . import docker_client
+
+log = logging.getLogger("camptainer.events")
 
 _manager = None
 _loop = None
@@ -62,6 +65,7 @@ async def snapshot_loop(interval: float = 3.0):
         # Re-read the manager each tick: set_loop() replaces it when the
         # event loop changes, and a captured one would hold dead sockets.
         mgr = get_manager()
+        log.info("snapshot_loop: %d active websocket(s)", len(mgr.active))
         if mgr.active:
             try:
                 data = docker_client.snapshot()
@@ -82,6 +86,7 @@ def broadcast_change():
     if loop is None or loop.is_closed():
         return
     mgr = get_manager()
+    log.info("broadcast_change: %d active websocket(s)", len(mgr.active))
     if not mgr.active:
         return
     try:
