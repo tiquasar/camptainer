@@ -18,13 +18,15 @@ async def _daily_prune_loop():
         await asyncio.sleep(_DAILY_PRUNE_INTERVAL)
         try:
             # Prune images
-            result = docker_client.prune_images()
-            log.info("Daily image prune result: %s", result)
+            image_result = docker_client.prune_images()
+            log.info("Daily image prune result: %s", image_result)
             # Prune volumes
-            result = docker_client.prune_volumes()
-            log.info("Daily volume prune result: %s", result)
+            volume_result = docker_client.prune_volumes()
+            log.info("Daily volume prune result: %s", volume_result)
+            events.broadcast_change()
         except Exception as exc:
             log.exception("Failed during daily prune: %s", exc)
+
 from .routes import compose, containers, images, networks, stacks, volumes
 
 _PING_INTERVAL = 30.0
