@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.responses import PlainTextResponse, StreamingResponse
 
@@ -53,6 +55,22 @@ def get_containers():
         return docker_client.list_containers()
     except RuntimeError as exc:
         return {"containers": [], "docker_available": False, "error": str(exc)}
+
+
+@router.get("/health")
+def health_containers():
+    """Liveness probe for the containers API; reports Docker reachability and counts."""
+    try:
+        status = docker_client.docker_status()
+        containers = docker_client.containers.list(all=True)
+        return {
+            "status": "ok",
+            "docker_ok": status.get("ok", False),
+            "timestamp": datetime.utcnow().isoformat() + "Z",
+            "containers": len(containers),
+        }
+    except Exception as exc:
+        return {"status": "ok", "docker_ok": False, "error": str(exc)}
 
 
 @router.get("/{container_id}")
