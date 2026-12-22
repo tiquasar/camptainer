@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from fastapi import APIRouter
 
 from .. import docker_client, events
@@ -12,6 +14,22 @@ def list_volumes():
         return docker_client.list_volumes()
     except (RuntimeError, docker_client.DockerException) as exc:
         return {"volumes": [], "docker_available": False, "error": str(exc)}
+
+
+@router.get("/health")
+def health_volumes():
+    """Liveness probe for the volumes API; reports Docker reachability and counts."""
+    try:
+        status = docker_client.docker_status()
+        volumes = docker_client.volumes.list()
+        return {
+            "status": "ok",
+            "docker_ok": status.get("ok", False),
+            "timestamp": datetime.utcnow().isoformat() + "Z",
+            "volumes": len(volumes),
+        }
+    except Exception as exc:
+        return {"status": "ok", "docker_ok": False, "error": str(exc)}
 
 
 @router.delete("/{name}")
