@@ -12,13 +12,13 @@ def create_stack(payload: StackCreate):
     """Create a whole group of networks + containers in one call, then persist
     the stack definition."""
     try:
-        outcome = docker_client.apply_definition(payload.model_dump())
+        result = docker_client.apply_definition(payload.model_dump())
         definition = payload.model_dump()
         stack_id = save_stack(payload.name, definition)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     events.broadcast_change()
-    return {"stack_id": stack_id, **outcome}
+    return {"stack_id": stack_id, **result}
 
 
 @router.post("/save")
