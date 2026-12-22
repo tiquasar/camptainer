@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 from datetime import datetime
 
-from .. import docker_client, events
+from .. import config, docker_client, events
 from ..models import NetworkCreate
 from . import wrap_docker_call
 
@@ -22,6 +22,16 @@ def get_networks():
     except RuntimeError as exc:
         return {"networks": [], "docker_available": False, "error": str(exc)}
 
+@router.get("/health/networks")
+def health_networks():
+    status = docker_client.docker_status()
+    return {
+        "status": "ok",
+        "docker_ok": status.get("ok", False),
+        "timestamp": datetime.utcnow().isoformat() + "Z",
+        "networks": len(docker_client.networks.list(filters={"label": config.LABEL_FILTER})),
+        "containers": len(docker_client.containers.list(all=True, filters={"label": config.LABEL_FILTER})),
+    }
 
 @router.delete("/{name}")
 def delete_network(name: str):
