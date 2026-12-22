@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from fastapi import APIRouter, HTTPException
 
 from .. import docker_client, events
@@ -61,6 +63,22 @@ def teardown_stack(stack_id: int):
 @router.get("")
 def get_stacks():
     return list_stacks()
+
+
+@router.get("/health")
+def health_stacks():
+    """Liveness probe for the stacks API; reports Docker reachability and stack count."""
+    try:
+        status = docker_client.docker_status()
+        stacks = list_stacks()
+        return {
+            "status": "ok",
+            "docker_ok": status.get("ok", False),
+            "timestamp": datetime.utcnow().isoformat() + "Z",
+            "stacks": len(stacks),
+        }
+    except Exception as exc:
+        return {"status": "ok", "docker_ok": False, "error": str(exc)}
 
 
 @router.get("/{stack_id}")
