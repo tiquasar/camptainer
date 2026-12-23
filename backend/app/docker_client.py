@@ -36,10 +36,16 @@ def get_client():
                 client = docker.from_env()
                 client.ping()
             except (DockerException, docker.errors.APIError, ConnectionError) as exc:
-                raise RuntimeError(
-                    "Could not connect to the Docker daemon. Is Docker Desktop "
-                    "running and reachable? Original error: " + str(exc)
-                ) from exc
+                # Give the daemon one more chance before declaring it dead;
+                # caching a client whose ping failed would serve stale data.
+                try:
+                    client = docker.from_env()
+                    client.ping()
+                except (DockerException, docker.errors.APIError, ConnectionError) as inner_exc:
+                    raise RuntimeError(
+                        "Could not connect to the Docker daemon. Is Docker Desktop "
+                        "running and reachable? Original error: " + str(inner_exc)
+                    ) from inner_exc
             # Only publish the client once it has actually talked to the
             # daemon. Assigning before the ping would cache a broken client
             # that every later request reuses without ever re-checking it.
