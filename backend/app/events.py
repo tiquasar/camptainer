@@ -9,13 +9,17 @@ under uvicorn's ``--reload`` worker, where the previous loop object
 becomes invalid.
 """
 import asyncio
+import datetime
 import json
 import logging
 from typing import Set
 
+from fastapi import APIRouter
 from . import docker_client
 
 log = logging.getLogger("camptainer.events")
+
+router = APIRouter(prefix="/events", tags=["events"])
 
 _manager = None
 _loop = None
@@ -52,6 +56,22 @@ def get_manager() -> ConnectionManager:
     if _manager is None:
         _manager = ConnectionManager()
     return _manager
+
+
+@router.get("/health")
+def health_events():
+    """Liveness probe for the events WebSocket hub; reports active connections."""
+    try:
+        mgr = get_manager()
+        status = docker_client.docker_status()
+        return {
+            "status": "ok",
+            "docker_ok": status.get("ok", False),
+            "timestamp": datetime.utcnow().isoformat() + "Z",
+            "clients": len(mgr.active),
+        }
+    except Exception as exc:
+        return {"status": "ok", "docker_ok": False, "error": str(exc)}
 
 
 async def snapshot_loop(interval: float = 3.0):

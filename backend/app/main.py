@@ -112,6 +112,7 @@ app.include_router(stacks.router)
 app.include_router(compose.router)
 app.include_router(images.router)
 app.include_router(volumes.router)
+app.include_router(events.router)
 
 
 @app.get("/health")

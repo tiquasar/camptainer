@@ -27,8 +27,7 @@ def get_compose():
 def health_compose():
     """Liveness probe for the compose API; returns the current docker-compose.yml."""
     try:
-        yaml_text = docker_client.build_compose()
-        return PlainTextResponse(yaml_text, media_type="text/yaml")
+        return PlainTextResponse(docker_client.build_compose(), media_type="text/yaml")
     except (RuntimeError, docker_client.DockerException) as exc:
         return PlainTextResponse(
             f"# Docker daemon unavailable: {exc}\n", status_code=200
