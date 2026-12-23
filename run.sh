@@ -22,5 +22,5 @@ echo ">> Starting frontend on :9095"
 npm run dev -- --host 0.0.0.0 --port 9095 --strictPort &
 FRONTEND_PID=$!
 
-trap "kill $BACKEND_PID $FRONTEND_PID 2>/dev/null" EXIT INT TERM
+trap "kill ${BACKEND_PID:-} ${FRONTEND_PID:-}" EXIT INT TERM
 wait
