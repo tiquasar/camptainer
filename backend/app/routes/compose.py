@@ -23,6 +23,18 @@ def get_compose():
     return PlainTextResponse(yaml_text, media_type="text/yaml")
 
 
+@router.get("/health")
+def health_compose():
+    """Liveness probe for the compose API; returns the current docker-compose.yml."""
+    try:
+        yaml_text = docker_client.build_compose()
+        return PlainTextResponse(yaml_text, media_type="text/yaml")
+    except (RuntimeError, docker_client.DockerException) as exc:
+        return PlainTextResponse(
+            f"# Docker daemon unavailable: {exc}\n", status_code=200
+        )
+
+
 def _run_import_job(
     job_id: str, text: str, import_name: str | None, auto_pull: bool
 ) -> None:
