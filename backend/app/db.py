@@ -140,16 +140,18 @@ def _parse_stack_definition(raw) -> dict:
 
 
 def list_stacks() -> list:
+    """Return every stack row, casting ``id`` to int and falling back to
+    ``None`` for rows whose primary key is absent."""
     with _conn() as c:
         rows = c.execute("SELECT id, name, definition, created_at FROM stacks").fetchall()
     return [
         {
-            "id": r["id"],
-            "name": r["name"],
-            "definition": _parse_stack_definition(r["definition"]),
-            "created_at": r["created_at"],
+            "id": int(row["id"]) if row["id"] is not None else None,
+            "name": row["name"],
+            "definition": _parse_stack_definition(row["definition"]),
+            "created_at": row["created_at"],
         }
-        for r in rows
+        for row in rows
     ]
 
 
