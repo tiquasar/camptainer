@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Convenience launcher: starts the backend (uvicorn) and frontend (vite) together.
-set -e
+set -euo pipefail
 
 echo ">> Installing backend deps"
 cd "$(dirname "$0")/backend"
