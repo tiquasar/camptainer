@@ -22,12 +22,14 @@ def health_images():
         status = docker_client.docker_status()
         images = docker_client.images.list()
         containers = docker_client.containers.list(all=True)
+        volumes = docker_client.volumes.list()
         return {
             "status": "ok",
             "docker_ok": status.get("ok", False),
             "timestamp": datetime.utcnow().isoformat() + "Z",
             "images": len(images),
             "containers": len(containers),
+            "volumes": len(volumes),
         }
     except Exception as exc:
         return {"status": "ok", "docker_ok": False, "error": str(exc)}
