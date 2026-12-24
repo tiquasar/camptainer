@@ -144,15 +144,39 @@ def list_stacks() -> list:
     ``None`` for rows whose primary key is absent."""
     with _conn() as c:
         rows = c.execute("SELECT id, name, definition, created_at FROM stacks").fetchall()
-    return [
-        {
-            "id": int(row["id"]) if row["id"] is not None else None,
-            "name": row["name"],
-            "definition": _parse_stack_definition(row["definition"]),
-            "created_at": row["created_at"],
-        }
-        for row in rows
-    ]
+    out = []
+    for row in rows:
+        raw_id = row["id"]
+        if raw_id is None:
+            out.append(
+                {
+                    "id": None,
+                    "name": row["name"],
+                    "definition": _parse_stack_definition(row["definition"]),
+                    "created_at": row["created_at"],
+                }
+            )
+        else:
+            s = str(raw_id).strip()
+            if s.lstrip("-").isdigit():
+                out.append(
+                    {
+                        "id": int(s),
+                        "name": row["name"],
+                        "definition": _parse_stack_definition(row["definition"]),
+                        "created_at": row["created_at"],
+                    }
+                )
+            else:
+                out.append(
+                    {
+                        "id": None,
+                        "name": row["name"],
+                        "definition": _parse_stack_definition(row["definition"]),
+                        "created_at": row["created_at"],
+                    }
+                )
+    return out
 
 
 def get_stack(stack_id: int) -> Optional[dict]:
