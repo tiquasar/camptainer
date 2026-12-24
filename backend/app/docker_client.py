@@ -942,7 +942,11 @@ def list_images() -> List[dict]:
         tags = img.tags or []
         out.append(
             {
-                "id": img.id.split(":")[1][:12] if img.id.startswith("sha256:") else img.id.split(":")[0][:12],
+                "id": (
+                    img.id.split(":")[1][:12]
+                    if isinstance(img.id, str) and img.id.startswith("sha256:")
+                    else img.id.split(":")[0][:12] if isinstance(img.id, str) else ""
+                ),
                 "tags": tags,
                 "size": img.attrs.get("Size", 0) or 0,
                 "created": img.attrs.get("Created", 0) or 0,
