@@ -53,7 +53,7 @@ def create_container(payload: ContainerCreate):
 def get_containers():
     try:
         return docker_client.list_containers()
-    except RuntimeError as exc:
+    except (RuntimeError, docker_client.DockerException, docker_client.APIError, ConnectionError) as exc:
         return {"containers": [], "docker_available": False, "error": str(exc)}
 
 
