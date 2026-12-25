@@ -1,4 +1,5 @@
 import asyncio
+import datetime
 import json
 import os
 import logging
@@ -113,6 +114,22 @@ app.include_router(compose.router)
 app.include_router(images.router)
 app.include_router(volumes.router)
 app.include_router(events.router)
+
+@app.get("/health/jobs")
+def health_jobs():
+    """Liveness probe for the jobs API; reports recent job count."""
+    try:
+        status = docker_client.docker_status()
+        recents = db.list_recent_jobs(limit=1000)
+        jobs_count = len(recents)
+        return {
+            "status": "ok",
+            "docker_ok": status.get("ok", False),
+            "timestamp": datetime.utcnow().isoformat() + "Z",
+            "jobs": jobs_count,
+        }
+    except Exception as exc:
+        return {"status": "ok", "docker_ok": False, "error": str(exc)}
 
 
 @app.get("/health")
