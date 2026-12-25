@@ -22,5 +22,5 @@ def wrap_docker_call(fn, *args, **kwargs):
         raise HTTPException(status_code=404, detail=str(exc) or "not found")
     except docker_client.APIError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-    except RuntimeError as exc:
+    except (RuntimeError, docker_client.DockerException, ConnectionError) as exc:
         raise HTTPException(status_code=503, detail=str(exc))
