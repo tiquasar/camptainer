@@ -18,7 +18,6 @@ export default defineConfig({
       "/networks": BACKEND,
       "/stacks": BACKEND,
       "/compose": BACKEND,
-      "/health/compose": BACKEND,
       "/images": BACKEND,
       "/volumes": BACKEND,
       "/health": BACKEND,
