@@ -110,6 +110,21 @@ class ContainerCreate(BaseModel):
                 raise ValueError(f"Invalid extra_host: {h!r} (expected 'host:ip')")
         return v
 
+    @field_validator("networks")
+    @classmethod
+    def _networks_format(cls, v: List[str]) -> List[str]:
+        cleaned: List[str] = []
+        for n in v:
+            if not isinstance(n, str) or not n.strip():
+                raise ValueError("Invalid network name: empty value")
+            name = n.strip()
+            if len(name) > 63 or not re.match(_NAME_RE, name):
+                raise ValueError(
+                    f"Invalid network name: {n!r} (expected a Docker network name)"
+                )
+            cleaned.append(name)
+        return cleaned
+
 
 class ComposeImport(BaseModel):
     yaml: str = Field(..., max_length=10 * 1024 * 1024)  # 10 MB cap
