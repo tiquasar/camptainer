@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException
 from .. import docker_client, events
 from ..db import delete_stack, get_stack, list_stacks, save_stack
 from ..models import StackCreate, StackSave
+from . import wrap_docker_call
 
 router = APIRouter(prefix="/stacks", tags=["stacks"])
 
@@ -13,9 +14,9 @@ router = APIRouter(prefix="/stacks", tags=["stacks"])
 def create_stack(payload: StackCreate):
     """Create a whole group of networks + containers in one call, then persist
     the stack definition."""
+    definition = payload.model_dump()
+    result = wrap_docker_call(docker_client.apply_definition, definition)
     try:
-        result = docker_client.apply_definition(payload.model_dump())
-        definition = payload.model_dump()
         stack_id = save_stack(payload.name, definition)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -26,8 +27,8 @@ def create_stack(payload: StackCreate):
 @router.post("/save")
 def save_current(payload: StackSave):
     """Snapshot the current live Camptainer objects into a named stack."""
+    definition = wrap_docker_call(docker_client.snapshot_definition)
     try:
-        definition = docker_client.snapshot_definition()
         stack_id = save_stack(payload.name, definition)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -39,10 +40,7 @@ def apply_stack(stack_id: int):
     rec = get_stack(stack_id)
     if not rec:
         raise HTTPException(status_code=404, detail="stack not found")
-    try:
-        result = docker_client.apply_definition(rec["definition"])
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+    result = wrap_docker_call(docker_client.apply_definition, rec["definition"])
     events.broadcast_change()
     return result
 
@@ -52,10 +50,7 @@ def teardown_stack(stack_id: int):
     rec = get_stack(stack_id)
     if not rec:
         raise HTTPException(status_code=404, detail="stack not found")
-    try:
-        docker_client.teardown_definition(rec["definition"])
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+    wrap_docker_call(docker_client.teardown_definition, rec["definition"])
     events.broadcast_change()
     return {"ok": True}
 
