@@ -21,7 +21,7 @@ def health_volumes():
     """Liveness probe for the volumes API; reports Docker reachability and counts."""
     try:
         status = docker_client.docker_status()
-        volumes = docker_client.volumes.list()
+        volumes = docker_client.list_volumes()
         return {
             "status": "ok",
             "docker_ok": status.get("ok", False),
