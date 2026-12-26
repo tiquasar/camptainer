@@ -9,9 +9,9 @@ under uvicorn's ``--reload`` worker, where the previous loop object
 becomes invalid.
 """
 import asyncio
-import datetime
 import json
 import logging
+from datetime import datetime
 from typing import Set
 
 from fastapi import APIRouter
