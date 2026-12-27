@@ -62,12 +62,11 @@ def health_containers():
     """Liveness probe for the containers API; reports Docker reachability and counts."""
     try:
         status = docker_client.docker_status()
-        containers = docker_client.containers.list(all=True)
         return {
             "status": "ok",
             "docker_ok": status.get("ok", False),
             "timestamp": datetime.utcnow().isoformat() + "Z",
-            "containers": len(containers),
+            "containers": status.get("containers", 0),
         }
     except Exception as exc:
         return {"status": "ok", "docker_ok": False, "error": str(exc)}
