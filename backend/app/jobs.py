@@ -4,6 +4,7 @@ Jobs are first written to memory (cheap, frequent reads) and mirrored to
 SQLite (so a backend restart doesn't lose them). Reads consult memory
 first and fall back to SQLite. The cap + sweep prevent unbounded growth.
 """
+import copy
 import logging
 import threading
 import time
@@ -123,14 +124,14 @@ def get_job(job_id: str) -> Optional[Dict[str, Any]]:
     with _LOCK:
         job = _JOBS.get(job_id)
         if job is not None:
-            return dict(job)
+            return copy.deepcopy(job)
     # Fall back to SQLite (e.g. after a backend restart).
     rec = db.get_job(job_id)
     if rec is not None:
         with _LOCK:
             _JOBS[job_id] = rec
             _evict_if_needed()
-        return dict(rec)
+        return copy.deepcopy(rec)
     return None
 
 
@@ -142,8 +143,11 @@ def list_recent_jobs(limit: int = 20) -> list:
     created. Merge both sources and prefer the in-memory copy when a job is
     in both, since that is the one with the latest updates.
     """
+    limit = max(0, int(limit))
+    if limit == 0:
+        return []
     with _LOCK:
-        memory = [dict(j) for j in _JOBS.values()]
+        memory = [copy.deepcopy(j) for j in _JOBS.values()]
     # The union's newest ``limit`` entries can only come from the top
     # ``limit`` of each source, so a bounded DB read is enough here.
     by_id = {j["id"]: j for j in db.list_recent_jobs(limit)}
