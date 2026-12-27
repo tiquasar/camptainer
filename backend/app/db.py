@@ -295,6 +295,21 @@ def delete_compose_import(import_id: int) -> int:
 JOB_RETENTION_SECONDS = 24 * 3600  # keep done/failed jobs for 24h
 
 
+def _parse_job_json(raw, field: str, default):
+    """Decode a JSON column from a job row.
+
+    A corrupt row must not break job listing or polling, so fall back to
+    ``default`` (mirroring the defensive parsing used for stacks/imports).
+    """
+    if raw is None or raw == "":
+        return default
+    try:
+        return json.loads(raw)
+    except (TypeError, ValueError):
+        log.warning("Stored job %s is not valid JSON; treating as missing", field)
+        return default
+
+
 def save_job(
     job_id: str,
     kind: str,
@@ -379,9 +394,9 @@ def get_job(job_id: str) -> Optional[dict]:
     if not r:
         return None
     rec = dict(r)
-    rec["progress"] = json.loads(rec["progress"] or "{}")
-    rec["result"] = json.loads(rec["result"]) if rec["result"] is not None else None
-    rec["payload"] = json.loads(rec["payload"]) if rec["payload"] is not None else None
+    rec["progress"] = _parse_job_json(rec["progress"], "progress", {})
+    rec["result"] = _parse_job_json(rec["result"], "result", None)
+    rec["payload"] = _parse_job_json(rec["payload"], "payload", None)
     return rec
 
 
@@ -396,8 +411,8 @@ def list_recent_jobs(limit: int = 20) -> List[dict]:
     out = []
     for r in rows:
         rec = dict(r)
-        rec["progress"] = json.loads(rec["progress"] or "{}")
-        rec["result"] = json.loads(rec["result"]) if rec["result"] is not None else None
+        rec["progress"] = _parse_job_json(rec["progress"], "progress", {})
+        rec["result"] = _parse_job_json(rec["result"], "result", None)
         out.append(rec)
     return out
 
