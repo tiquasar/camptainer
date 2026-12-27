@@ -183,6 +183,9 @@ def forget_import(import_id: int):
 @router.post("/pull")
 def pull_image(image: str):
     """Pull an image, streaming progress (SSE)."""
+    image = (image or "").strip()
+    if not image:
+        raise HTTPException(status_code=400, detail="image is required")
     return StreamingResponse(
         docker_client.pull_image(image),
         media_type="text/plain",
