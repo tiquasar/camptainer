@@ -65,15 +65,26 @@ def health_stacks():
     """Liveness probe for the stacks API; reports Docker reachability and stack count."""
     try:
         status = docker_client.docker_status()
-        stacks = list_stacks()
+    except Exception as exc:
+        return {"status": "ok", "docker_ok": False, "error": str(exc)}
+
+    try:
+        stacks_count = len(list_stacks())
+    except Exception as exc:
         return {
             "status": "ok",
             "docker_ok": status.get("ok", False),
             "timestamp": datetime.utcnow().isoformat() + "Z",
-            "stacks": len(stacks),
+            "stacks": 0,
+            "error": str(exc),
         }
-    except Exception as exc:
-        return {"status": "ok", "docker_ok": False, "error": str(exc)}
+
+    return {
+        "status": "ok",
+        "docker_ok": status.get("ok", False),
+        "timestamp": datetime.utcnow().isoformat() + "Z",
+        "stacks": stacks_count,
+    }
 
 
 @router.get("/{stack_id}")
