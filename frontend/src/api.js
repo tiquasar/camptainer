@@ -75,7 +75,11 @@ export const api = {
 
   // Logs: snapshot (one-shot)
   getLogs: (id, tail = 300, signal) =>
-    fetch(`/containers/${id}/logs?tail=${tail}`, { signal }).then(async (r) => {
+    withTimeout(
+      fetch(BASE + `/containers/${id}/logs?tail=${tail}`, { signal }),
+      DEFAULT_TIMEOUT_MS,
+      `GET /containers/${id}/logs`,
+    ).then(async (r) => {
       if (!r.ok) throw new ApiError(`Logs request failed (${r.status})`, r.status);
       return r.text();
     }),
