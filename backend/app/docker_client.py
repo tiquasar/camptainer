@@ -523,7 +523,10 @@ def get_stats(container_id: str) -> dict:
     online = cpu_stats.get("online_cpus") or len(
         cpu_stats.get("cpu_usage", {}).get("percpu_usage", []) or [1]
     )
-    cpu_percent = (cpu_delta / sys_delta) * online * 100 if sys_delta > 0 else 0.0
+    if sys_delta > 0 and cpu_delta >= 0:
+        cpu_percent = (cpu_delta / sys_delta) * online * 100
+    else:
+        cpu_percent = 0.0
     return {
         "cpu_percent": round(cpu_percent, 2),
         "mem_usage": mem_usage,
