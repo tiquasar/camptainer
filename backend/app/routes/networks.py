@@ -19,7 +19,7 @@ def create_network(payload: NetworkCreate):
 def get_networks():
     try:
         return docker_client.list_networks()
-    except (RuntimeError, docker_client.DockerException) as exc:
+    except (RuntimeError, docker_client.DockerException, ConnectionError) as exc:
         return {"networks": [], "docker_available": False, "error": str(exc)}
 
 @router.get("/health/networks")
