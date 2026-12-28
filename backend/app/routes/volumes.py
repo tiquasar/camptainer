@@ -12,7 +12,7 @@ router = APIRouter(prefix="/volumes", tags=["volumes"])
 def list_volumes():
     try:
         return docker_client.list_volumes()
-    except (RuntimeError, docker_client.DockerException) as exc:
+    except (RuntimeError, docker_client.DockerException, ConnectionError) as exc:
         return {"volumes": [], "docker_available": False, "error": str(exc)}
 
 
