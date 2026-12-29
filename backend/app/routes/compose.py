@@ -16,7 +16,7 @@ def get_compose():
     """Export the current Camptainer objects as a docker-compose.yml file."""
     try:
         yaml_text = docker_client.build_compose()
-    except (RuntimeError, docker_client.DockerException) as exc:
+    except (RuntimeError, docker_client.DockerException, ConnectionError) as exc:
         return PlainTextResponse(
             f"# Docker daemon unavailable: {exc}\n", status_code=200
         )
@@ -28,7 +28,7 @@ def health_compose():
     """Liveness probe for the compose API; returns the current docker-compose.yml."""
     try:
         return PlainTextResponse(docker_client.build_compose(), media_type="text/yaml")
-    except (RuntimeError, docker_client.DockerException) as exc:
+    except (RuntimeError, docker_client.DockerException, ConnectionError) as exc:
         return PlainTextResponse(
             f"# Docker daemon unavailable: {exc}\n", status_code=200
         )
