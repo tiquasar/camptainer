@@ -90,6 +90,9 @@ class ContainerCreate(BaseModel):
         for e in v:
             if "=" not in e:
                 raise ValueError(f"Invalid env entry: {e!r} (expected KEY=value)")
+            key = e.split("=", 1)[0]
+            if not key.strip():
+                raise ValueError(f"Invalid env entry: {e!r} (key must not be empty)")
         return v
 
     @field_validator("volumes")
@@ -100,6 +103,12 @@ class ContainerCreate(BaseModel):
                 raise ValueError(
                     f"Invalid volume: {vol!r} (expected host:container[:mode])"
                 )
+            host, container = vol.split(":", 1)
+            container_path = container.split(":", 1)[0]
+            if not host.strip() or not container_path.strip():
+                raise ValueError(
+                    f"Invalid volume: {vol!r} (host and container paths must not be empty)"
+                )
         return v
 
     @field_validator("extra_hosts")
@@ -108,6 +117,11 @@ class ContainerCreate(BaseModel):
         for h in v:
             if ":" not in h:
                 raise ValueError(f"Invalid extra_host: {h!r} (expected 'host:ip')")
+            host, ip = h.split(":", 1)
+            if not host.strip() or not ip.strip():
+                raise ValueError(
+                    f"Invalid extra_host: {h!r} (host and ip must not be empty)"
+                )
         return v
 
     @field_validator("networks")
